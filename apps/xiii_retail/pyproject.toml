@@ -1,0 +1,15 @@
+[project]
+name = "xiii_retail"
+version = "0.1.0"
+description = "Retail industry pack for XIII Platform"
+authors = [{ name = "XIII Platform", email = "dev@xiii.local" }]
+requires-python = ">=3.14,<3.15"
+license = "LicenseRef-Proprietary"
+dependencies = []
+
+[build-system]
+requires = ["flit_core >=3.12,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.flit.module]
+name = "xiii_retail"

@@ -1,0 +1,8 @@
+.git
+.cache
+web/node_modules
+web/.next
+mobile/node_modules
+mobile/.expo
+**/__pycache__
+*.pyc

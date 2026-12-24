@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare local git mirrors
+        run: bash scripts/prepare_git_mirrors.sh
+      - name: Start dev stack
+        run: docker compose -f infra/compose.dev.yaml up -d
+      - name: Bootstrap bench and sites
+        run: docker compose -f infra/compose.dev.yaml exec -T bench bash -c 'cd /workspace/xiii-platform && python scripts/bootstrap_bench.py'
+      - name: Run backend tests
+        run: |
+          docker compose -f infra/compose.dev.yaml exec -T bench bash -c 'cd /workspace/development/frappe-bench && bench --site test.localhost run-tests --app xiii_core'
+          docker compose -f infra/compose.dev.yaml exec -T bench bash -c 'cd /workspace/development/frappe-bench && bench --site test.localhost run-tests --app xiii_retail'
+      - name: Stop dev stack
+        if: always()
+        run: docker compose -f infra/compose.dev.yaml down

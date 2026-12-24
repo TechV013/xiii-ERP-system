@@ -1,0 +1,63 @@
+# Production bench image: pinned Frappe version-16 + XIII apps from this repo.
+# Build from the repository root:
+#   docker build -f infra/Dockerfile.bench -t xiii-bench:local .
+# Then set XIII_BENCH_IMAGE=xiii-bench:local in infra/.env.production.
+# (Based on the official frappe_docker "layered" image recipe.)
+# syntax=docker/dockerfile:1
+
+ARG FRAPPE_BRANCH=version-16
+ARG FRAPPE_IMAGE_PREFIX=frappe
+
+FROM ${FRAPPE_IMAGE_PREFIX}/build:${FRAPPE_BRANCH} AS builder
+
+ARG FRAPPE_BRANCH=version-16
+ARG FRAPPE_PATH=https://github.com/frappe/frappe
+ARG CACHE_BUST=""
+
+USER frappe
+
+# Stage the local XIII apps as tiny git repos so `bench init --apps_path`
+# can clone them exactly like remote apps.
+COPY --chown=frappe:frappe apps/xiii_core /opt/xiii-apps-src/xiii_core
+COPY --chown=frappe:frappe apps/xiii_retail /opt/xiii-apps-src/xiii_retail
+
+RUN : "${CACHE_BUST}" && \
+  for app in xiii_core xiii_retail; do \
+    cd /opt/xiii-apps-src/$app && \
+    git init -q && git add -A && \
+    git -c user.email=build@xiii.local -c user.name="XIII Build" commit -qm "bundled $app" && \
+    git branch -m main; \
+  done && \
+  printf '[{"url": "/opt/xiii-apps-src/xiii_core", "branch": "main"}, {"url": "/opt/xiii-apps-src/xiii_retail", "branch": "main"}]' \
+    > /tmp/apps.json && \
+  bench init --apps_path=/tmp/apps.json \
+    --frappe-branch=${FRAPPE_BRANCH} \
+    --frappe-path=${FRAPPE_PATH} \
+    --no-procfile \
+    --no-backups \
+    --skip-redis-config-generation \
+    --verbose \
+    /home/frappe/frappe-bench && \
+  cd /home/frappe/frappe-bench && \
+  echo "{}" > sites/common_site_config.json && \
+  find apps -mindepth 1 -path "*/.git" | xargs rm -fr && \
+  chmod -R g=u /home/frappe/frappe-bench
+
+FROM ${FRAPPE_IMAGE_PREFIX}/base:${FRAPPE_BRANCH} AS backend
+
+USER frappe
+
+COPY --from=builder --chown=frappe:0 /home/frappe/frappe-bench /home/frappe/frappe-bench
+
+WORKDIR /home/frappe/frappe-bench
+
+RUN chmod g=u /home/frappe/frappe-bench && \
+  cp -r /home/frappe/frappe-bench/sites/assets /home/frappe/frappe-bench/assets && \
+  rm -rf /home/frappe/frappe-bench/sites/assets
+
+VOLUME [ \
+  "/home/frappe/frappe-bench/sites", \
+  "/home/frappe/frappe-bench/logs" \
+]
+
+USER frappe

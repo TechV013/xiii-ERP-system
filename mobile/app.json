@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "XIII Platform",
+    "slug": "xiii-platform",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "xiii",
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.xiii.platform" },
+    "android": { "package": "com.xiii.platform" }
+  }
+}
