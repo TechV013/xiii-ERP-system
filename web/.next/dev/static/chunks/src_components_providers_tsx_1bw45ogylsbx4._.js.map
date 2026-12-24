@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 3, "column": 0}, "map": {"version":3,"sources":["file:///D:/13ERP%20system/web/src/components/providers.tsx"],"sourcesContent":["\"use client\";\n\nimport { QueryClient, QueryClientProvider } from \"@tanstack/react-query\";\nimport { useState } from \"react\";\n\nexport function Providers({ children }: { children: React.ReactNode }) {\n  const [client] = useState(\n    () =>\n      new QueryClient({\n        defaultOptions: {\n          queries: { staleTime: 15_000, retry: 1, refetchOnWindowFocus: false },\n          mutations: { retry: 0 },\n        },\n      }),\n  );\n  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;\n}\n"],"names":["Providers","children","client","defaultOptions","queries","staleTime","retry","refetchOnWindowFocus","mutations"],"mappings":";;;;;AAEA;AAAA;AACA;;;AAHA;;;AAKO,SAASA,UAAU,EAAEC,QAAQ,EAAiC;;IACnE,MAAM,CAACC,OAAO,GAAG,IAAA,yKAAQ;8BACvB,IACE,IAAI,+LAAW,CAAC;gBACdC,gBAAgB;oBACdC,SAAS;wBAAEC,WAAW;wBAAQC,OAAO;wBAAGC,sBAAsB;oBAAM;oBACpEC,WAAW;wBAAEF,OAAO;oBAAE;gBACxB;YACF;;IAEJ,qBAAO,6LAAC,gNAAmB;QAACJ,QAAQA;kBAASD;;;;;;AAC/C;GAXgBD;KAAAA"}}]
-}

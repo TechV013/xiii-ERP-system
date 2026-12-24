@@ -1,1 +1,29 @@
-Add order type fields to XIII POS Invoice and related DocTypes.
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg
+*.eggs
+/.eggs
+/.cache
+
+# Node
+node_modules/
+.next/
+*.tsbuildinfo
+test-results/
+
+# Docker
+.dockerignore
+
+# IDE
+.vscode/
+.idea/
+
+# Frappe bench
+sites/
+logs/
+
+# Production image build artifacts
+build.log
