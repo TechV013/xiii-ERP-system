@@ -27,6 +27,16 @@ One customer tenant is one Frappe site with one isolated MariaDB database. There
 
 See `docs/PROGRESS.md` for the implementation log.
 
+## Vercel deployment (web only)
+
+The Next.js app in `web/` is Vercel-ready; the Frappe backend deploys separately (see `docs/DEPLOYMENT.md`).
+
+1. Import this repo in Vercel. Either leave the defaults — the repo-root `vercel.json` installs/builds `web/` — or set **Root Directory = `web`** (then `web/vercel.json` applies). No other settings needed; Node 24 is pinned by `web/.nvmrc`.
+2. Set env var **`BACKEND_URL`** (Production + Preview) to the public HTTPS URL of the Frappe site, e.g. `https://pos.example.com` (no trailing slash), then deploy/redeploy — it is baked into the `/api/*` rewrites in `web/next.config.ts` at build time.
+3. The Frappe site must be reachable over HTTPS from Vercel; login/session cookies flow through the same-origin `/api` proxy.
+
+Without `BACKEND_URL` the deployment still builds and loads, but API calls fail (proxy falls back to localhost), so login will not work.
+
 ## Local development
 
 Follow `docs/SETUP.md`. Do not use `pwd.yml`; it is a disposable demo and cannot install custom apps.

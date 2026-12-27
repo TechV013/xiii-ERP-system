@@ -8,8 +8,9 @@ __pycache__/
 /.eggs
 /.cache
 
-# Node
+# Node / Vercel
 node_modules/
+.vercel/
 .next/
 *.tsbuildinfo
 test-results/
