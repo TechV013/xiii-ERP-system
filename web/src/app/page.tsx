@@ -1,6 +1,7 @@
 "use client";
 
 import { LoginForm } from "@/components/login-form";
+import { ApiError } from "@/lib/api";
 import { AppShell } from "@/components/app-shell";
 import { useSession } from "@/lib/queries";
 
@@ -16,7 +17,11 @@ export default function Home() {
   }
 
   if (session.isError || !session.data || session.data.user === "Guest") {
-    return <LoginForm />;
+    const backendError =
+      session.error instanceof ApiError && session.error.status >= 400
+        ? `Backend API returned ${session.error.status}. Set BACKEND_URL in Vercel project settings to a public HTTPS Frappe site, then redeploy.`
+        : undefined;
+    return <LoginForm backendError={backendError} />;
   }
 
   return <AppShell session={session.data} />;
