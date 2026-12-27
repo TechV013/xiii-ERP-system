@@ -35,6 +35,14 @@ The Next.js app in `web/` is Vercel-ready; the Frappe backend deploys separately
 2. Set env var **`BACKEND_URL`** (Production + Preview) to the public HTTPS URL of the Frappe site, e.g. `https://pos.example.com` (no trailing slash), then deploy/redeploy — it is baked into the `/api/*` rewrites in `web/next.config.ts` at build time.
 3. The Frappe site must be reachable over HTTPS from Vercel; login/session cookies flow through the same-origin `/api` proxy.
 
+To connect a Docker backend to Vercel temporarily without a domain:
+
+1. Start Docker Desktop and bring up the dev stack: `docker compose -f infra/compose.dev.yaml up -d`, then bootstrap the sites (`scripts/bootstrap_bench.py` / `docs/SETUP.md`) and serve `development.localhost` on port `8000`.
+2. Expose it with a quick tunnel: `cloudflared tunnel --url http://127.0.0.1:8000` (download `cloudflared-windows-amd64.exe` from Cloudflare releases). Copy the `https://<name>.trycloudflare.com` URL it prints.
+3. Set `BACKEND_URL` to that URL in Vercel and create a new deployment. Quick tunnel URLs are ephemeral — they change whenever `cloudflared` restarts, so update `BACKEND_URL` and redeploy accordingly.
+
+Verify with `GET /api/status` (`configured: true`, `probeStatus: 200`) and log in with `Administrator` / `admin` (or the site's admin password).
+
 Without `BACKEND_URL` the deployment still builds and loads, but API calls fail (proxy falls back to localhost), so login will not work.
 
 > After changing Root Directory or build settings in the dashboard, do **not** use "Redeploy" on the failed deployment — it reuses that deployment's old settings snapshot (you'll see the stale install command in the log). Push a new commit or create a new deployment instead so current project settings apply. Verify before deploying: Root Directory = `web`, Install Command cleared or `npm ci`, Output Directory cleared.
