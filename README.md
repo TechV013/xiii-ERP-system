@@ -31,7 +31,7 @@ See `docs/PROGRESS.md` for the implementation log.
 
 The Next.js app in `web/` is Vercel-ready; the Frappe backend deploys separately (see `docs/DEPLOYMENT.md`).
 
-1. Import this repo in Vercel and set **Root Directory = `web`** (Project Settings → General). This is required and cannot be set from `vercel.json`: with the repo root as Root Directory, Vercel fails with `NEXT_NO_VERSION` because it looks for `package.json` there. With Root Directory = `web`, `web/vercel.json` applies and Node 24 is pinned by `web/.nvmrc`. Framework/build settings need no other changes.
+1. Import this repo in Vercel. Two supported setups: **(a)** Root Directory = `web` (Project Settings → General) — `web/vercel.json` applies; or **(b)** leave the repo root as Root Directory — the root `package.json` declares the same Next.js version (keep it in sync with `web/package.json`) so framework detection passes, and the root `vercel.json` installs/builds `web/` with output `web/.next`. Node 24 is pinned by `.nvmrc` in both. Do not mix stale dashboard overrides (e.g. an old Output Directory) with either setup; clear build-setting overrides first.
 2. Set env var **`BACKEND_URL`** (Production + Preview) to the public HTTPS URL of the Frappe site, e.g. `https://pos.example.com` (no trailing slash), then deploy/redeploy — it is baked into the `/api/*` rewrites in `web/next.config.ts` at build time.
 3. The Frappe site must be reachable over HTTPS from Vercel; login/session cookies flow through the same-origin `/api` proxy.
 
