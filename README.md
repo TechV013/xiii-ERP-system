@@ -37,6 +37,8 @@ The Next.js app in `web/` is Vercel-ready; the Frappe backend deploys separately
 
 Without `BACKEND_URL` the deployment still builds and loads, but API calls fail (proxy falls back to localhost), so login will not work.
 
+> After changing Root Directory or build settings in the dashboard, do **not** use "Redeploy" on the failed deployment — it reuses that deployment's old settings snapshot (you'll see the stale install command in the log). Push a new commit or create a new deployment instead so current project settings apply. Verify before deploying: Root Directory = `web`, Install Command cleared or `npm ci`, Output Directory cleared.
+
 ## Local development
 
 Follow `docs/SETUP.md`. Do not use `pwd.yml`; it is a disposable demo and cannot install custom apps.
