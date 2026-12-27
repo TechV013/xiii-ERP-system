@@ -1,8 +1,0 @@
-# Only web/ is deployed to Vercel (see vercel.json at repo root)
-.cache/
-apps/
-mobile/
-infra/
-docs/
-scripts/
-build.log
