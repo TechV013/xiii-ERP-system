@@ -66,7 +66,7 @@ def _assert_manage_companies() -> None:
 		raise PermissionError(_("Only a Tenant Owner can manage companies"))
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def get_session_context() -> dict[str, Any]:
 	companies = get_permitted_companies()
 	first = companies[0] if companies else None

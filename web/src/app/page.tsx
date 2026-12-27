@@ -19,7 +19,7 @@ export default function Home() {
   if (session.isError || !session.data || session.data.user === "Guest") {
     const backendError =
       session.error instanceof ApiError && session.error.status >= 400
-        ? `Backend API returned ${session.error.status}. Set BACKEND_URL in Vercel project settings to a public HTTPS Frappe site, then redeploy.`
+        ? `Backend request failed (${session.error.status}): ${session.error.message}. If the backend is unreachable, set BACKEND_URL in Vercel project settings to a public HTTPS Frappe site and redeploy.`
         : undefined;
     return <LoginForm backendError={backendError} />;
   }
