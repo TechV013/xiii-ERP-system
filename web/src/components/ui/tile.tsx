@@ -89,7 +89,7 @@ export function PageHeader({ title, description, icon, actions }: PageHeaderProp
           </IconTile>
         ) : null}
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-ink">{title}</h2>
+          <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
           {description ? <p className="mt-0.5 text-xs text-muted">{description}</p> : null}
         </div>
       </div>

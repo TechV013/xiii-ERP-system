@@ -72,7 +72,7 @@ export function LoginForm({ backendError }: { backendError?: string }) {
           </div>
           <div>
             <p className="text-sm font-semibold tracking-[0.14em] text-gold-light">13 SOLUTIONS</p>
-            <p className="text-[11px] tracking-wide text-muted">Technology. Media. Marketing.</p>
+            <p className="text-[11px] tracking-wide text-on-dark-muted">Technology. Media. Marketing.</p>
           </div>
         </div>
 
@@ -80,7 +80,7 @@ export function LoginForm({ backendError }: { backendError?: string }) {
           <p className="font-serif text-[52px] italic leading-[1.08] text-paper">
             From the first idea <span className="text-gold-light">to lasting growth.</span>
           </p>
-          <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted">
+          <p className="mt-6 max-w-sm text-sm leading-relaxed text-on-dark-muted">
             XIII Platform — a considered workspace for your store and counter. Every bill, every item,
             every shift, in one calm place.
           </p>
@@ -90,7 +90,7 @@ export function LoginForm({ backendError }: { backendError?: string }) {
           </div>
         </div>
 
-        <p className="relative text-xs text-muted">© 13 Solutions · XIII Platform</p>
+        <p className="relative text-xs text-on-dark-muted">© 13 Solutions · XIII Platform</p>
       </section>
 
       {/* Sign-in form — warm paper surface */}

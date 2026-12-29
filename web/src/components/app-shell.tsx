@@ -57,6 +57,13 @@ export function AppShell({ session }: { session: SessionContext }) {
 
   return (
     <div className="flex min-h-screen bg-paper text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-[10px] focus:border focus:border-gold focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-float"
+      >
+        Skip to content
+      </a>
+
       {/* Global icon rail — Frappe Desk structure, 13Solutions paper palette */}
       <aside
         aria-label="Sections"
@@ -253,7 +260,7 @@ export function AppShell({ session }: { session: SessionContext }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-7 md:py-7" key={tab}>
+        <main id="main-content" className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 md:px-7 md:py-7" key={tab}>
           {!company ? (
             <Card>
               <EmptyState
