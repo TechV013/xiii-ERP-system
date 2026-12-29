@@ -172,6 +172,27 @@ body {
   background: transparent;
 }
 
+@media print {
+  body {
+    background: #fff !important;
+  }
+  aside,
+  header,
+  nav,
+  .print\:hidden {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .animate-rise,
+  .animate-pop,
+  .animate-dot {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
