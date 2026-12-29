@@ -204,11 +204,11 @@ export function AppShell({ session }: { session: SessionContext }) {
             <span className="font-medium text-ink-2">{active.label}</span>
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
-            <div className="flex items-center gap-1.5 md:hidden">
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 md:hidden">
               <Select
                 aria-label="Company"
-                className="h-8 w-32 text-xs"
+                className="h-8 w-24 min-w-0 text-xs"
                 value={company}
                 onChange={(event) => {
                   setCompany(event.target.value);
@@ -223,7 +223,7 @@ export function AppShell({ session }: { session: SessionContext }) {
               </Select>
               <Select
                 aria-label="Branch"
-                className="h-8 w-28 text-xs"
+                className="h-8 w-20 min-w-0 text-xs"
                 value={branch}
                 onChange={(event) => setBranch(event.target.value)}
               >
