@@ -4,19 +4,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 rounded-[10px] text-sm font-medium transition-all duration-200 ease-[var(--ease-spring)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-brand-600 text-white hover:bg-brand-700",
-        outline: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
-        ghost: "text-slate-600 hover:bg-slate-100",
-        destructive: "bg-rose-600 text-white hover:bg-rose-700",
+        default: "bg-gold text-ink shadow-tile hover:bg-gold-light hover:shadow-raised",
+        dark: "bg-ink text-paper shadow-tile hover:bg-ink-2 hover:shadow-raised",
+        outline: "border border-line bg-white text-ink-2 shadow-[0_1px_1px_rgba(28,25,23,.03)] hover:border-parchment-3 hover:bg-paper-2 hover:text-ink",
+        ghost: "text-ink-3 hover:bg-parchment/60 hover:text-ink",
+        destructive: "bg-rust text-paper shadow-tile hover:bg-rust/90",
       },
       size: {
-        default: "h-9 px-4",
+        default: "h-10 px-4",
         sm: "h-8 px-3 text-xs",
-        lg: "h-11 px-6",
+        lg: "h-11 px-6 text-[15px]",
         icon: "h-9 w-9",
       },
     },

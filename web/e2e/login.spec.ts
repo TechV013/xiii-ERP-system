@@ -26,9 +26,9 @@ async function mockGuestSession(page: Page) {
 test("login form validates empty credentials in the browser", async ({ page }) => {
 	await mockGuestSession(page);
 	await page.goto("/");
-	await expect(page.getByRole("heading", { name: "XIII Platform" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Sign in to XIII" })).toBeVisible();
 
-	await page.getByRole("button", { name: "Sign in" }).click();
+	await page.getByRole("button", { name: "Enter workspace" }).click();
 	await expect(page.getByText("Username is required")).toBeVisible();
 	await expect(page.getByText("Password is required")).toBeVisible();
 });
@@ -44,8 +44,8 @@ test("login form displays the server rejection message", async ({ page }) => {
 	});
 	await page.goto("/");
 	await page.getByLabel("Username").fill("admin");
-	await page.getByLabel("Password").fill("wrong");
-	await page.getByRole("button", { name: "Sign in" }).click();
+	await page.getByLabel("Password", { exact: true }).fill("wrong");
+	await page.getByRole("button", { name: "Enter workspace" }).click();
 
 	await expect(page.getByText("Authentication failed")).toBeVisible();
 });
@@ -55,8 +55,8 @@ test("a live bench session opens the workspace", async ({ page }) => {
 
 	await page.goto("/");
 	await page.getByLabel("Username").fill(process.env.E2E_USER ?? "Administrator");
-	await page.getByLabel("Password").fill(process.env.E2E_PASSWORD ?? "admin");
-	await page.getByRole("button", { name: "Sign in" }).click();
+	await page.getByLabel("Password", { exact: true }).fill(process.env.E2E_PASSWORD ?? "admin");
+	await page.getByRole("button", { name: "Enter workspace" }).click();
 
 	await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 	await expect(
