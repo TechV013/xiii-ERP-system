@@ -60,6 +60,6 @@ test("a live bench session opens the workspace", async ({ page }) => {
 
 	await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 	await expect(
-		page.getByText(/Scan or search items|Select a branch|No company assigned/),
+		page.getByText(/Your cart is empty|Select a branch|No company assigned/),
 	).toBeVisible();
 });

@@ -2,17 +2,23 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ApiError, method, newIdempotencyKey } from "@/lib/api";
 import { useCounterContext, useInvalidate, useInvoiceDetail, useReturns, useSales, useWarehouses } from "@/lib/queries";
 import { money } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input, Select } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
+import { IconTile, PageHeader } from "@/components/ui/tile";
 
 const returnSchema = z.object({
   invoice: z.string().min(1, "Select a bill"),
@@ -87,31 +93,45 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
 
   if (!branch) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Select a branch</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-slate-600">Returns need a branch because stock goes back to that location.</p>
-        </CardContent>
-      </Card>
+      <div className="space-y-5">
+        <PageHeader icon={<RotateCcw strokeWidth={1.7} />} title="Returns" description={company} />
+        <Card className="animate-rise">
+          <EmptyState
+            icon={<RotateCcw strokeWidth={1.6} />}
+            title="Select a branch"
+            description="Returns need a branch because stock goes back to that location."
+          />
+        </Card>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      <PageHeader
+        icon={<RotateCcw strokeWidth={1.7} />}
+        title="Returns"
+        description={`${company} · ${branch} · Refund against an existing bill`}
+        actions={<Badge tone="neutral">{returns.data?.length ?? 0} returns</Badge>}
+      />
+
       <form onSubmit={form.handleSubmit((values) => mutation.mutate(values))}>
-        <Card>
+        <Card className="animate-rise">
           <CardHeader>
-            <CardTitle>Return items from a bill</CardTitle>
+            <div className="flex items-center gap-3">
+              <IconTile tone="gold" size="sm" aria-hidden="true">
+                <RotateCcw strokeWidth={1.75} />
+              </IconTile>
+              <CardTitle>Return items from a bill</CardTitle>
+            </div>
+            <Badge tone={selectedItems.length ? "gold" : "neutral"}>{selectedItems.length} lines</Badge>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="return-invoice">Bill</Label>
-                <select
+                <Select
                   id="return-invoice"
-                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
                   {...form.register("invoice", {
                     onChange: (event) => {
                       setInvoice(event.target.value);
@@ -125,36 +145,32 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
                       {row.name} · {row.posting_date} · {money(row.grand_total)}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {form.formState.errors.invoice && (
-                  <p className="text-xs text-rose-600">{form.formState.errors.invoice.message}</p>
+                  <p className="text-xs text-rust">{form.formState.errors.invoice.message}</p>
                 )}
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="return-reason">Reason</Label>
                 <Input id="return-reason" placeholder="e.g. Customer return" {...form.register("reason")} />
                 {form.formState.errors.reason && (
-                  <p className="text-xs text-rose-600">{form.formState.errors.reason.message}</p>
+                  <p className="text-xs text-rust">{form.formState.errors.reason.message}</p>
                 )}
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="refund-mode">Refund to</Label>
-                <select
-                  id="refund-mode"
-                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-                  {...form.register("refund_mode")}
-                >
+                <Select id="refund-mode" {...form.register("refund_mode")}>
                   <option>Cash</option>
                   <option>Card</option>
                   <option>UPI</option>
                   <option>Bank Transfer</option>
-                </select>
+                </Select>
               </div>
             </div>
 
-            {detail.isPending && invoice && <p className="text-sm text-slate-500">Loading bill…</p>}
-            {detail.isError && <p className="text-sm text-rose-600">Could not load this bill.</p>}
-            {detail.data && (
+            {detail.isPending && invoice ? <TableSkeleton rows={3} cols={5} /> : null}
+            {detail.isError ? <Notice tone="error">Could not load this bill.</Notice> : null}
+            {detail.data ? (
               <Table>
                 <thead>
                   <tr>
@@ -167,16 +183,16 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
                 </thead>
                 <tbody>
                   {detail.data.items.map((line) => (
-                    <tr key={line.name}>
-                      <Td className="font-medium">{line.product_name ?? line.product}</Td>
-                      <Td>{line.qty}</Td>
-                      <Td>{line.already_returned}</Td>
+                    <tr key={line.name} className="hover:bg-paper-2/60">
+                      <Td className="font-medium text-ink">{line.product_name ?? line.product}</Td>
+                      <Td className="num">{line.qty}</Td>
+                      <Td className="num">{line.already_returned}</Td>
                       <Td>
                         <Input
                           type="number"
                           min="0"
                           step="0.001"
-                          className="w-24"
+                          className="num h-8 w-24 text-xs"
                           aria-label={`Return quantity for ${line.product_name ?? line.product}`}
                           value={effectiveQuantities[line.product] ?? 0}
                           disabled={line.returnable_qty <= 0}
@@ -189,45 +205,50 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
                           }}
                         />
                       </Td>
-                      <Td>{money(line.rate)}</Td>
+                      <Td className="num">{money(line.rate)}</Td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
-            )}
+            ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
-              <span className="text-sm text-slate-600">
-                Refund total: <span className="text-base font-semibold text-slate-900">{money(refundTotal)}</span>
-              </span>
-              <Button type="submit" disabled={mutation.isPending || !selectedItems.length || !warehouse}>
-                {mutation.isPending ? "Recording return…" : "Record return"}
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-gold/30 bg-gold/[0.08] px-4 py-3">
+              <span className="text-xs font-medium uppercase tracking-wide text-ink-3">Refund total</span>
+              <span className="num text-2xl font-semibold text-ink">{money(refundTotal)}</span>
             </div>
-            {mutation.isError && (
-              <p role="alert" className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">
+
+            {mutation.isError ? (
+              <Notice tone="error">
                 {mutation.error instanceof ApiError ? mutation.error.message : "Return failed"}
-              </p>
-            )}
-            {mutation.isSuccess && (
-              <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+              </Notice>
+            ) : null}
+            {mutation.isSuccess ? (
+              <Notice tone="success">
                 Return {mutation.data?.name} recorded. Stock is back on hand and the refund is logged.
-              </p>
-            )}
-            {!warehouse && invoice && (
-              <p className="text-xs text-slate-500">No warehouse configured for this branch yet.</p>
-            )}
+              </Notice>
+            ) : null}
+            {!warehouse && invoice ? <Notice tone="warning">No warehouse configured for this branch yet.</Notice> : null}
+
+            <Button
+              type="submit"
+              variant="dark"
+              className="w-full"
+              disabled={mutation.isPending || !selectedItems.length || !warehouse}
+            >
+              {mutation.isPending ? "Recording return…" : `Record return · ${money(refundTotal)}`}
+            </Button>
           </CardContent>
         </Card>
       </form>
 
-      <Card>
+      <Card className="animate-rise">
         <CardHeader>
           <CardTitle>Recent returns</CardTitle>
+          <Badge>{returns.data?.length ?? 0} total</Badge>
         </CardHeader>
         <CardContent>
           {returns.isPending ? (
-            <p className="text-sm text-slate-500">Loading…</p>
+            <TableSkeleton rows={4} cols={6} />
           ) : returns.data?.length ? (
             <Table>
               <thead>
@@ -242,19 +263,23 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
               </thead>
               <tbody>
                 {returns.data.slice(0, 10).map((row) => (
-                  <tr key={row.name}>
-                    <Td className="font-medium">{row.name}</Td>
+                  <tr key={row.name} className="hover:bg-paper-2/60">
+                    <Td className="font-medium text-ink">{row.name}</Td>
                     <Td>{row.invoice}</Td>
                     <Td>{row.return_date}</Td>
-                    <Td>{money(row.refund_amount)}</Td>
-                    <Td>{row.refund_mode ?? "—"}</Td>
-                    <Td>{row.reason ?? "—"}</Td>
+                    <Td className="num font-medium text-ink">{money(row.refund_amount)}</Td>
+                    <Td><Badge>{row.refund_mode ?? "—"}</Badge></Td>
+                    <Td className="text-ink-3">{row.reason ?? "—"}</Td>
                   </tr>
                 ))}
               </tbody>
             </Table>
           ) : (
-            <p className="text-sm text-slate-500">No returns recorded yet.</p>
+            <EmptyState
+              icon={<RotateCcw strokeWidth={1.6} />}
+              title="No returns recorded yet"
+              description="Pick a bill above to record a refund and return items to stock."
+            />
           )}
         </CardContent>
       </Card>

@@ -1,9 +1,16 @@
 "use client";
 
+import { ArrowDownLeft, ArrowUpRight, Boxes, Warehouse } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Select } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Notice } from "@/components/ui/notice";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
+import { IconTile, PageHeader } from "@/components/ui/tile";
 import { useLedger, useProducts, useStock, useWarehouses } from "@/lib/queries";
 
 export function StockPanel({ company, branch }: { company: string; branch: string }) {
@@ -19,69 +26,98 @@ export function StockPanel({ company, branch }: { company: string; branch: strin
   );
 
   return (
-    <div className="grid gap-5 lg:grid-cols-3">
-      <Card className="lg:col-span-1">
-        <CardHeader><CardTitle>Stock balance</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1">
-            <Label htmlFor="stock-product">Product</Label>
-            <select
-              id="stock-product"
-              className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-              value={product}
-              onChange={(event) => setProduct(event.target.value)}
-            >
-              <option value="">Select a product</option>
-              {products.data?.map((row) => (
-                <option key={row.name} value={row.name}>{row.product_name} ({row.sku})</option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <Label>Warehouse</Label>
-            <p className="text-sm text-slate-700">
-              {warehouses.data?.find((row) => row.name === warehouse)?.warehouse_name ?? "Loading…"}
-            </p>
-          </div>
-          {product && stock.isPending && <p className="text-sm text-slate-500">Loading balance…</p>}
-          {stock.data && (
-            <div className="rounded-lg bg-slate-50 p-4">
-              <p className="text-xs uppercase tracking-wide text-slate-500">On hand</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900">{stock.data.balance}</p>
-              <p className="mt-1 text-xs text-slate-500">Average rate: {stock.data.average_rate}</p>
-            </div>
-          )}
-          {stock.isError && <p className="text-sm text-rose-600">Could not load this balance.</p>}
-        </CardContent>
-      </Card>
+    <div className="space-y-6">
+      <PageHeader
+        icon={<Boxes strokeWidth={1.7} />}
+        title="Stock ledger"
+        description={`${company}${branch ? ` · ${branch}` : " · All branches"}`}
+      />
 
-      <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle>Ledger history{label ? ` · ${label}` : ""}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {ledger.isPending ? (
-            <p className="text-sm text-slate-500">Loading ledger…</p>
-          ) : ledger.data?.length ? (
-            <Table>
-              <thead><tr><Th>Date</Th><Th>Type</Th><Th>Qty</Th><Th>Balance</Th><Th>Rate</Th></tr></thead>
-              <tbody>
-                {ledger.data.map((row) => (
-                  <tr key={row.name}>
-                    <Td>{row.posting_date}</Td>
-                    <Td>{row.transaction_type}</Td>
-                    <Td>{row.quantity}</Td>
-                    <Td className="font-medium">{row.balance_quantity}</Td>
-                    <Td>{row.valuation_rate}</Td>
-                  </tr>
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="animate-rise lg:col-span-1">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <IconTile tone="parchment" size="sm" aria-hidden="true">
+                <Warehouse strokeWidth={1.75} />
+              </IconTile>
+              <CardTitle>Stock balance</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="stock-product">Product</Label>
+              <Select id="stock-product" value={product} onChange={(event) => setProduct(event.target.value)}>
+                <option value="">All products</option>
+                {products.data?.map((row) => (
+                  <option key={row.name} value={row.name}>{row.product_name} ({row.sku})</option>
                 ))}
-              </tbody>
-            </Table>
-          ) : (
-            <p className="text-sm text-slate-500">No movements recorded.</p>
-          )}
-        </CardContent>
-      </Card>
+              </Select>
+            </div>
+            <div className="space-y-1 rounded-[10px] border border-line/80 bg-paper/70 px-3.5 py-2.5">
+              <p className="text-[11px] font-medium text-muted">Warehouse</p>
+              <p className="mt-0.5 text-xs font-medium text-ink-2">
+                {warehouses.data?.find((row) => row.name === warehouse)?.warehouse_name ?? "Loading…"}
+              </p>
+            </div>
+            {product && stock.isPending ? <TableSkeleton rows={1} cols={1} /> : null}
+            {stock.data ? (
+              <div className="gold-wash rounded-[12px] border border-gold/35 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-gold-deep">On hand</p>
+                <p className="num mt-1 text-3xl font-semibold tracking-tight text-ink">{stock.data.balance}</p>
+                <p className="num mt-1 text-xs text-ink-3">Average rate: {stock.data.average_rate}</p>
+              </div>
+            ) : null}
+            {stock.isError ? <Notice tone="error">Could not load this balance.</Notice> : null}
+          </CardContent>
+        </Card>
+
+        <Card className="animate-rise lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Ledger history{label ? ` · ${label}` : ""}</CardTitle>
+            <Badge tone="neutral">{ledger.data?.length ?? 0} entries</Badge>
+          </CardHeader>
+          <CardContent>
+            {ledger.isPending ? (
+              <TableSkeleton rows={5} cols={5} />
+            ) : ledger.data?.length ? (
+              <Table>
+                <thead><tr><Th>Date</Th><Th>Type</Th><Th>Qty</Th><Th>Balance</Th><Th>Rate</Th></tr></thead>
+                <tbody>
+                  {ledger.data.map((row) => {
+                    const incoming = Number(row.quantity) > 0;
+                    return (
+                      <tr key={row.name} className="hover:bg-paper-2/60">
+                        <Td className="text-ink-3">{row.posting_date}</Td>
+                        <Td>
+                          <Badge tone={incoming ? "sage" : "rust"}>
+                            {incoming ? (
+                              <ArrowDownLeft className="h-3 w-3" strokeWidth={1.75} />
+                            ) : (
+                              <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
+                            )}
+                            {row.transaction_type}
+                          </Badge>
+                        </Td>
+                        <Td className={`num font-medium ${incoming ? "text-sage" : "text-rust"}`}>
+                          {incoming ? "+" : ""}{row.quantity}
+                        </Td>
+                        <Td className="num font-medium text-ink">{row.balance_quantity}</Td>
+                        <Td className="num text-ink-3">{row.valuation_rate}</Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            ) : (
+              <EmptyState
+                icon={<ArrowDownLeft strokeWidth={1.6} />}
+                title="No movements recorded"
+                description="Receive stock or record a sale to build the ledger."
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
