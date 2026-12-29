@@ -1,7 +1,5 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs",
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build",
-  "devCommand": "npm run dev"
+  "env": {
+    "BACKEND_URL": "https://apt-inch-lake-joining.trycloudflare.com"
+  }
 }
