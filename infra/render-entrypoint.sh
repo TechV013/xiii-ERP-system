@@ -10,14 +10,22 @@ DB_ROOT_PASSWORD="${MARIADB_ROOT_PASSWORD:-admin}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin}"
 DATA_DIR=/var/lib/mysql
 PORT="${PORT:-8000}"
+LOW_MEMORY="${LOW_MEMORY:-0}"
+if [ "$LOW_MEMORY" = "1" ] && [ -z "${START_WORKER:-}" ]; then
+  START_WORKER=0
+fi
+START_WORKER="${START_WORKER:-1}"
 
-echo "==> Preparing persistent data directory"
+echo "==> Preparing data directory"
 mkdir -p "$DATA_DIR" /var/run/mysqld /var/lib/redis /var/log/frappe
 chown -R frappe:frappe "$DATA_DIR" /var/run/mysqld /var/lib/redis /var/log/frappe
 
 echo "==> Starting Redis"
-gosu frappe redis-server --daemonize yes --dir /var/lib/redis \
-  --appendonly yes --bind 127.0.0.1 --port 6379
+REDIS_OPTS=(--daemonize yes --dir /var/lib/redis --appendonly yes --bind 127.0.0.1 --port 6379)
+if [ "$LOW_MEMORY" = "1" ]; then
+  REDIS_OPTS+=(--maxmemory 32mb --maxmemory-policy allkeys-lru)
+fi
+gosu frappe redis-server "${REDIS_OPTS[@]}"
 
 if [ ! -d "$DATA_DIR/mysql" ]; then
   echo "==> Initializing MariaDB data directory"
@@ -26,11 +34,16 @@ if [ ! -d "$DATA_DIR/mysql" ]; then
 fi
 
 echo "==> Starting MariaDB"
-gosu frappe mariadbd --user=frappe --datadir="$DATA_DIR" \
-  --socket=/var/run/mysqld/mysqld.sock --port=3306 --bind-address=127.0.0.1 \
-  --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci \
-  --skip-character-set-client-handshake --innodb-snapshot-isolation=OFF \
-  >/var/log/frappe/mariadb.log 2>&1 &
+MARIADB_OPTS=(--user=frappe --datadir="$DATA_DIR"
+  --socket=/var/run/mysqld/mysqld.sock --port=3306 --bind-address=127.0.0.1
+  --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+  --skip-character-set-client-handshake --innodb-snapshot-isolation=OFF)
+if [ "$LOW_MEMORY" = "1" ]; then
+  MARIADB_OPTS+=(--innodb-buffer-pool-size=32M --max-connections=25
+    --key-buffer-size=4M --table-open-cache=32 --performance-schema=OFF
+    --tmp-table-size=16M --max-heap-table-size=16M)
+fi
+gosu frappe mariadbd "${MARIADB_OPTS[@]}" >/var/log/frappe/mariadb.log 2>&1 &
 
 for _ in $(seq 1 90); do
   if mariadb-admin --socket=/var/run/mysqld/mysqld.sock -u root ping --silent 2>/dev/null; then
@@ -78,9 +91,13 @@ for app in xiii_core xiii_retail; do
 done
 gosu frappe bench --site "${SITE}" migrate
 
-echo "==> Starting worker and scheduler"
-gosu frappe bench --site "${SITE}" worker --queue short,default,long >/var/log/frappe/worker.log 2>&1 &
-gosu frappe bench --site "${SITE}" schedule >/var/log/frappe/schedule.log 2>&1 &
+if [ "$START_WORKER" = "1" ]; then
+  echo "==> Starting worker and scheduler"
+  gosu frappe bench --site "${SITE}" worker --queue short,default,long >/var/log/frappe/worker.log 2>&1 &
+  gosu frappe bench --site "${SITE}" schedule >/var/log/frappe/schedule.log 2>&1 &
+else
+  echo "==> Skipping worker and scheduler (low-memory mode)"
+fi
 
 echo "==> Starting gunicorn on 0.0.0.0:${PORT}"
 exec gosu frappe gunicorn --bind "0.0.0.0:${PORT}" \
