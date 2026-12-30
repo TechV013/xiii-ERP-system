@@ -1,0 +1,64 @@
+# Single-container Frappe + MariaDB + Redis image for Render.
+# Build from the repository root:
+#   docker build -f infra/Dockerfile.render -t xiii-render:local .
+# syntax=docker/dockerfile:1
+
+ARG FRAPPE_BRANCH=version-16
+ARG FRAPPE_IMAGE=frappe/bench:v5.31.1
+
+FROM ${FRAPPE_IMAGE}
+
+USER root
+
+RUN apt-get update -qq && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+      mariadb-server redis-server gosu && \
+    rm -rf /var/lib/apt/lists/* && \
+    mkdir -p /var/lib/mysql /var/run/mysqld /var/lib/redis && \
+    chown -R frappe:frappe /var/lib/mysql /var/run/mysqld /var/lib/redis
+
+USER frappe
+
+ARG FRAPPE_BRANCH=version-16
+ARG FRAPPE_PATH=https://github.com/frappe/frappe
+ARG CACHE_BUST=""
+
+# Stage the local XIII apps as tiny git repos so `bench init --apps_path`
+# can clone them exactly like remote apps.
+COPY --chown=frappe:frappe apps/xiii_core /opt/xiii-apps-src/xiii_core
+COPY --chown=frappe:frappe apps/xiii_retail /opt/xiii-apps-src/xiii_retail
+
+RUN : "${CACHE_BUST}" && \
+  for app in xiii_core xiii_retail; do \
+    cd /opt/xiii-apps-src/$app && \
+    git init -q && git add -A && \
+    git -c user.email=build@xiii.local -c user.name="XIII Build" commit -qm "bundled $app" && \
+    git branch -m main; \
+  done && \
+  printf '[{"url": "/opt/xiii-apps-src/xiii_core", "branch": "main"}, {"url": "/opt/xiii-apps-src/xiii_retail", "branch": "main"}]' \
+    > /tmp/apps.json && \
+  bench init --apps_path=/tmp/apps.json \
+    --frappe-branch=${FRAPPE_BRANCH} \
+    --frappe-path=${FRAPPE_PATH} \
+    --no-procfile \
+    --no-backups \
+    --skip-assets \
+    --skip-redis-config-generation \
+    /home/frappe/frappe-bench && \
+  cd /home/frappe/frappe-bench && \
+  echo "{}" > sites/common_site_config.json && \
+  find apps -mindepth 1 -path "*/.git" | xargs rm -fr
+
+USER root
+
+COPY --chown=root:root infra/render-entrypoint.sh /usr/local/bin/render-entrypoint.sh
+COPY --chown=frappe:frappe infra/xiii_wsgi.py /home/frappe/frappe-bench/xiii_wsgi.py
+RUN chmod +x /usr/local/bin/render-entrypoint.sh
+
+ENV HOME=/home/frappe \
+    SHELL=/bin/bash \
+    PYTHONUNBUFFERED=1 \
+    SITES_PATH=/home/frappe/frappe-bench/sites \
+    PORT=8000
+
+ENTRYPOINT ["/usr/local/bin/render-entrypoint.sh"]
