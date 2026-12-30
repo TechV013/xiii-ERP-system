@@ -74,6 +74,7 @@ for app in xiii_core xiii_retail; do
   gosu frappe bench --site "${SITE}" install-app "$app"
 done
 gosu frappe bench --site "${SITE}" migrate
+gosu frappe bench --site "${SITE}" execute xiii_core.demo_users.ensure_demo_users
 
 echo "==> [bake] Dumping initialized site database"
 mariadb-dump --socket="$SOCKET" -u root -p"${ROOT_PASS}" \
