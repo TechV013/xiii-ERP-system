@@ -83,13 +83,17 @@ gosu frappe bench set-config -gp developer_mode 1
 gosu frappe bench set-config -gp root_password "\"${DB_ROOT_PASSWORD}\""
 
 if [ ! -f "$DATA_DIR/.xiii-data-ready" ]; then
-  SITE_DB_NAME="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["db_name"])' "sites/${SITE}/site_config.json")"
-  SITE_DB_PASS="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["db_password"])' "sites/${SITE}/site_config.json")"
+  read -r SITE_DB_NAME SITE_DB_USER SITE_DB_PASS < <(python3 - "sites/${SITE}/site_config.json" <<'PY'
+import json, sys
+conf = json.load(open(sys.argv[1], encoding="utf-8"))
+print(conf["db_name"], conf.get("db_user") or conf["db_name"], conf["db_password"])
+PY
+)
   echo "==> Restoring baked site database ${SITE_DB_NAME}"
   mariadb --socket="$SOCKET" -u root -p"${DB_ROOT_PASSWORD}" <<SQL
 CREATE DATABASE IF NOT EXISTS \`${SITE_DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER IF NOT EXISTS '${SITE_DB_NAME}'@'%' IDENTIFIED BY '${SITE_DB_PASS}';
-GRANT ALL ON \`${SITE_DB_NAME}\`.* TO '${SITE_DB_NAME}'@'%';
+CREATE USER IF NOT EXISTS '${SITE_DB_USER}'@'%' IDENTIFIED BY '${SITE_DB_PASS}';
+GRANT ALL ON \`${SITE_DB_NAME}\`.* TO '${SITE_DB_USER}'@'%';
 FLUSH PRIVILEGES;
 SQL
   mariadb --socket="$SOCKET" -u root -p"${DB_ROOT_PASSWORD}" "$SITE_DB_NAME" </opt/xiii-site.sql

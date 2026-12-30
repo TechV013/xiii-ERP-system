@@ -6,8 +6,6 @@ set -euo pipefail
 export HOME=/home/frappe
 BENCH_DIR=/home/frappe/frappe-bench
 SITE=xiii.local
-DB_NAME=xiii_local
-DB_PASS=xiii_local_pass
 ROOT_PASS=xiii_build_root
 SOCKET=/var/run/mysqld/mysqld.sock
 
@@ -56,23 +54,18 @@ gosu frappe bench new-site --db-type=mariadb --db-root-username=root --db-host=1
   --db-root-password="${ROOT_PASS}" --mariadb-user-host-login-scope=% \
   --admin-password=admin "${SITE}"
 
+read -r DB_NAME DB_USER DB_PASS < <(python3 - "$BENCH_DIR/sites/${SITE}/site_config.json" <<'PY'
+import json, sys
+conf = json.load(open(sys.argv[1], encoding="utf-8"))
+print(conf["db_name"], conf.get("db_user") or conf["db_name"], conf["db_password"])
+PY
+)
+
 mariadb --socket="$SOCKET" -u root -p"${ROOT_PASS}" <<SQL
-CREATE USER IF NOT EXISTS '${DB_NAME}'@'%' IDENTIFIED BY '${DB_PASS}';
-ALTER USER '${DB_NAME}'@'%' IDENTIFIED BY '${DB_PASS}';
-GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_NAME}'@'%';
+CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASS}';
+GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'%';
 FLUSH PRIVILEGES;
 SQL
-
-python3 - "$BENCH_DIR/sites/${SITE}/site_config.json" "$DB_PASS" <<'PY'
-import json, sys
-path, password = sys.argv[1], sys.argv[2]
-with open(path, encoding="utf-8") as f:
-    conf = json.load(f)
-conf["db_password"] = password
-with open(path, "w", encoding="utf-8") as f:
-    json.dump(conf, f, indent=1)
-    f.write("\n")
-PY
 
 for app in xiii_core xiii_retail; do
   gosu frappe bench --site "${SITE}" install-app "$app"
