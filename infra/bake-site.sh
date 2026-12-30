@@ -56,8 +56,12 @@ gosu frappe bench new-site --db-type=mariadb --db-root-username=root --db-host=1
   --db-root-password="${ROOT_PASS}" --mariadb-user-host-login-scope=% \
   --admin-password=admin "${SITE}"
 
-mariadb --socket="$SOCKET" -u root -p"${ROOT_PASS}" -e \
-  "ALTER USER '${DB_NAME}'@'%' IDENTIFIED BY '${DB_PASS}'; FLUSH PRIVILEGES;"
+mariadb --socket="$SOCKET" -u root -p"${ROOT_PASS}" <<SQL
+CREATE USER IF NOT EXISTS '${DB_NAME}'@'%' IDENTIFIED BY '${DB_PASS}';
+ALTER USER '${DB_NAME}'@'%' IDENTIFIED BY '${DB_PASS}';
+GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_NAME}'@'%';
+FLUSH PRIVILEGES;
+SQL
 
 python3 - "$BENCH_DIR/sites/${SITE}/site_config.json" "$DB_PASS" <<'PY'
 import json, sys
