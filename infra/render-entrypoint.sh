@@ -36,7 +36,7 @@ FRESH_DATA=0
 if [ ! -d "$DATA_DIR/mysql" ]; then
   FRESH_DATA=1
   echo "==> Initializing MariaDB data directory"
-  gosu frappe mariadb-install-db --user=frappe --datadir="$DATA_DIR" \
+  mariadb-install-db --user=frappe --datadir="$DATA_DIR" \
     --auth-root-authentication-method=normal >/dev/null
 fi
 
@@ -92,15 +92,19 @@ PY
   echo "==> Restoring baked site database ${SITE_DB_NAME}"
   mariadb --socket="$SOCKET" -u root -p"${DB_ROOT_PASSWORD}" <<SQL
 CREATE DATABASE IF NOT EXISTS \`${SITE_DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${SITE_DB_USER}'@'localhost' IDENTIFIED BY '${SITE_DB_PASS}';
 CREATE USER IF NOT EXISTS '${SITE_DB_USER}'@'%' IDENTIFIED BY '${SITE_DB_PASS}';
-GRANT ALL ON \`${SITE_DB_NAME}\`.* TO '${SITE_DB_USER}'@'%';
+ALTER USER '${SITE_DB_USER}'@'localhost' IDENTIFIED BY '${SITE_DB_PASS}';
+ALTER USER '${SITE_DB_USER}'@'%' IDENTIFIED BY '${SITE_DB_PASS}';
+GRANT ALL ON \`${SITE_DB_NAME}\`.* TO '${SITE_DB_USER}'@'localhost', '${SITE_DB_USER}'@'%';
 FLUSH PRIVILEGES;
 SQL
   mariadb --socket="$SOCKET" -u root -p"${DB_ROOT_PASSWORD}" "$SITE_DB_NAME" </opt/xiii-site.sql
   touch "$DATA_DIR/.xiii-data-ready"
-  echo "==> Setting admin password"
-  gosu frappe bench --site "${SITE}" set-admin-password "${ADMIN_PASSWORD}"
 fi
+
+echo "==> Setting admin password"
+gosu frappe bench --site "${SITE}" set-admin-password "${ADMIN_PASSWORD}"
 
 if [ "$SKIP_MIGRATE" != "1" ]; then
   echo "==> Running migrations"
