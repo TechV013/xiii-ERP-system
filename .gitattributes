@@ -1,0 +1,3 @@
+*.sh text eol=lf
+Dockerfile* text eol=lf
+infra/*.py text eol=lf
