@@ -79,7 +79,7 @@ gosu frappe bench set-config -g redis_cache redis://127.0.0.1:6379
 gosu frappe bench set-config -g redis_queue redis://127.0.0.1:6379
 gosu frappe bench set-config -g redis_socketio redis://127.0.0.1:6379
 gosu frappe bench set-config -gp socketio_port 9000
-gosu frappe bench set-config -gp developer_mode 0
+gosu frappe bench set-config -gp developer_mode 1
 gosu frappe bench set-config -gp root_password "\"${DB_ROOT_PASSWORD}\""
 
 if [ ! -f "$DATA_DIR/.xiii-data-ready" ]; then
