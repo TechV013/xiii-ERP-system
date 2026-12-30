@@ -120,6 +120,6 @@ else
 fi
 
 echo "==> Starting gunicorn on 0.0.0.0:${PORT}"
-exec gosu frappe gunicorn --bind "0.0.0.0:${PORT}" \
+exec gosu frappe "$BENCH_DIR/env/bin/gunicorn" --bind "0.0.0.0:${PORT}" \
   --workers "${GUNICORN_WORKERS:-2}" --threads "${GUNICORN_THREADS:-4}" \
   --timeout "${GUNICORN_TIMEOUT:-120}" xiii_wsgi:application
