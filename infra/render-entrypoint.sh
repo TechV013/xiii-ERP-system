@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Entrypoint for the single-container Frappe + MariaDB + Redis Render image.
+# The image ships a baked site database dump (/opt/xiii-site.sql) so cold
+# starts only restore the dump instead of running slow bench new-site/migrate.
 set -euo pipefail
 
 export HOME=/home/frappe
@@ -10,7 +12,10 @@ DB_ROOT_PASSWORD="${MARIADB_ROOT_PASSWORD:-admin}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-admin}"
 DATA_DIR=/var/lib/mysql
 PORT="${PORT:-8000}"
+SOCKET=/var/run/mysqld/mysqld.sock
 LOW_MEMORY="${LOW_MEMORY:-0}"
+SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
+
 if [ "$LOW_MEMORY" = "1" ] && [ -z "${START_WORKER:-}" ]; then
   START_WORKER=0
 fi
@@ -27,7 +32,9 @@ if [ "$LOW_MEMORY" = "1" ]; then
 fi
 gosu frappe redis-server "${REDIS_OPTS[@]}"
 
+FRESH_DATA=0
 if [ ! -d "$DATA_DIR/mysql" ]; then
+  FRESH_DATA=1
   echo "==> Initializing MariaDB data directory"
   gosu frappe mariadb-install-db --user=frappe --datadir="$DATA_DIR" \
     --auth-root-authentication-method=normal >/dev/null
@@ -35,7 +42,7 @@ fi
 
 echo "==> Starting MariaDB"
 MARIADB_OPTS=(--user=frappe --datadir="$DATA_DIR"
-  --socket=/var/run/mysqld/mysqld.sock --port=3306 --bind-address=127.0.0.1
+  --socket="$SOCKET" --port=3306 --bind-address=127.0.0.1
   --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
   --skip-character-set-client-handshake --innodb-snapshot-isolation=OFF)
 if [ "$LOW_MEMORY" = "1" ]; then
@@ -46,22 +53,21 @@ fi
 gosu frappe mariadbd "${MARIADB_OPTS[@]}" >/var/log/frappe/mariadb.log 2>&1 &
 
 for _ in $(seq 1 90); do
-  if mariadb-admin --socket=/var/run/mysqld/mysqld.sock -u root ping --silent 2>/dev/null; then
+  if mariadb-admin --socket="$SOCKET" -u root ping --silent 2>/dev/null; then
     break
   fi
   sleep 1
 done
-mariadb-admin --socket=/var/run/mysqld/mysqld.sock -u root ping
+mariadb-admin --socket="$SOCKET" -u root ping
 
-if [ ! -f "$DATA_DIR/.mariadb-root-configured" ]; then
+if [ "$FRESH_DATA" = "1" ]; then
   echo "==> Configuring MariaDB root access"
-  mariadb --socket=/var/run/mysqld/mysqld.sock -u root <<SQL
+  mariadb --socket="$SOCKET" -u root <<SQL
 ALTER USER 'root'@'localhost' IDENTIFIED BY '${DB_ROOT_PASSWORD}';
 CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY '${DB_ROOT_PASSWORD}';
 GRANT ALL ON *.* TO 'root'@'%' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
 SQL
-  touch "$DATA_DIR/.mariadb-root-configured"
 fi
 
 cd "$BENCH_DIR"
@@ -76,20 +82,26 @@ gosu frappe bench set-config -gp socketio_port 9000
 gosu frappe bench set-config -gp developer_mode 0
 gosu frappe bench set-config -gp root_password "\"${DB_ROOT_PASSWORD}\""
 
-echo "==> Ensuring site ${SITE}"
-if [ ! -f "sites/${SITE}/site_config.json" ]; then
-  gosu frappe bench new-site \
-    --db-type=mariadb --db-root-username=root --db-host=127.0.0.1 \
-    --db-root-password="${DB_ROOT_PASSWORD}" --mariadb-user-host-login-scope=% \
-    --admin-password="${ADMIN_PASSWORD}" "${SITE}"
+if [ ! -f "$DATA_DIR/.xiii-data-ready" ]; then
+  SITE_DB_NAME="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["db_name"])' "sites/${SITE}/site_config.json")"
+  SITE_DB_PASS="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["db_password"])' "sites/${SITE}/site_config.json")"
+  echo "==> Restoring baked site database ${SITE_DB_NAME}"
+  mariadb --socket="$SOCKET" -u root -p"${DB_ROOT_PASSWORD}" <<SQL
+CREATE DATABASE IF NOT EXISTS \`${SITE_DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${SITE_DB_NAME}'@'%' IDENTIFIED BY '${SITE_DB_PASS}';
+GRANT ALL ON \`${SITE_DB_NAME}\`.* TO '${SITE_DB_NAME}'@'%';
+FLUSH PRIVILEGES;
+SQL
+  mariadb --socket="$SOCKET" -u root -p"${DB_ROOT_PASSWORD}" "$SITE_DB_NAME" </opt/xiii-site.sql
+  touch "$DATA_DIR/.xiii-data-ready"
+  echo "==> Setting admin password"
+  gosu frappe bench --site "${SITE}" set-admin-password "${ADMIN_PASSWORD}"
 fi
 
-for app in xiii_core xiii_retail; do
-  if ! gosu frappe bench --site "${SITE}" list-apps | grep -qx "$app"; then
-    gosu frappe bench --site "${SITE}" install-app "$app"
-  fi
-done
-gosu frappe bench --site "${SITE}" migrate
+if [ "$SKIP_MIGRATE" != "1" ]; then
+  echo "==> Running migrations"
+  gosu frappe bench --site "${SITE}" migrate
+fi
 
 if [ "$START_WORKER" = "1" ]; then
   echo "==> Starting worker and scheduler"

@@ -52,8 +52,11 @@ RUN : "${CACHE_BUST}" && \
 USER root
 
 COPY --chown=root:root infra/render-entrypoint.sh /usr/local/bin/render-entrypoint.sh
+COPY --chown=root:root infra/bake-site.sh /usr/local/bin/bake-site.sh
 COPY --chown=frappe:frappe infra/xiii_wsgi.py /home/frappe/frappe-bench/xiii_wsgi.py
-RUN chmod +x /usr/local/bin/render-entrypoint.sh
+RUN chmod +x /usr/local/bin/render-entrypoint.sh /usr/local/bin/bake-site.sh && \
+    /usr/local/bin/bake-site.sh && \
+    rm -f /usr/local/bin/bake-site.sh
 
 ENV HOME=/home/frappe \
     SHELL=/bin/bash \
