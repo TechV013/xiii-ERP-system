@@ -38,6 +38,11 @@ const stockInSchema = z.object({
 });
 type StockInValues = z.infer<typeof stockInSchema>;
 
+// Track stock mutation response type
+interface StockInResponse {
+  name: string;
+}
+
 export function ProductsPanel({ company, branch }: { company: string; branch: string }) {
   const client = useInvalidate();
   const products = useProducts(company, "", Boolean(company));
@@ -89,7 +94,7 @@ export function ProductsPanel({ company, branch }: { company: string; branch: st
 
   const stockIn = useMutation({
     mutationFn: (values: StockInValues) =>
-      method("xiii_retail.api.create_stock_in", {
+      method<StockInResponse>("xiii_retail.api.create_stock_in", {
         company,
         branch,
         warehouse,
@@ -122,7 +127,6 @@ export function ProductsPanel({ company, branch }: { company: string; branch: st
               </IconTile>
               <CardTitle>Add item</CardTitle>
             </div>
-            {createProduct.isSuccess ? <Badge tone="sage">Added</Badge> : null}
           </CardHeader>
           <CardContent>
             <form className="space-y-3.5" onSubmit={productForm.handleSubmit((values) => createProduct.mutate(values))}>
@@ -148,10 +152,17 @@ export function ProductsPanel({ company, branch }: { company: string; branch: st
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="item-price">Selling price</Label>
-                  <Input id="item-price" type="number" step="0.01" min="0" className="num" {...productForm.register("standard_rate", { valueAsNumber: true })} />
+                  <Input
+                    id="item-price"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="num"
+                    {...productForm.register("standard_rate", { valueAsNumber: true })}
+                  />
                 </div>
               </div>
-              <label className="flex cursor-pointer items-center gap-2.5 rounded-[10px] border border-line/80 bg-paper/70 px-3.5 py-2.5 text-xs font-medium text-ink-3 transition-colors hover:bg-paper-2">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-line/60 bg-paper-2 px-3 py-2.5 text-xs font-medium text-ink-3 transition-colors hover:bg-paper-3">
                 <input
                   type="checkbox"
                   className="h-4 w-4 accent-[var(--color-gold-deep)]"
@@ -182,7 +193,7 @@ export function ProductsPanel({ company, branch }: { company: string; branch: st
               </IconTile>
               <CardTitle>Stock in (receive goods)</CardTitle>
             </div>
-            {stockIn.isSuccess ? <Badge tone="sage">Received</Badge> : null}
+            <Badge tone={stockIn.isSuccess ? "sage" : "neutral"}>{stockIn.data?.name ?? " Receive stock"}</Badge>
           </CardHeader>
           <CardContent>
             {!branch ? (
@@ -201,7 +212,7 @@ export function ProductsPanel({ company, branch }: { company: string; branch: st
                   <Label htmlFor="stock-product">Item</Label>
                   <select
                     id="stock-product"
-                    className="h-10 w-full appearance-none rounded-[10px] border border-line bg-white/95 px-3.5 text-sm text-ink outline-none transition-all hover:border-parchment-3 focus:border-gold focus:ring-2 focus:ring-gold/25"
+                    className="h-10 w-full appearance-none rounded-md border border-line bg-white/95 px-3 pr-9 text-sm text-ink outline-none transition-all hover:border-parchment-3 focus:border-gold focus:ring-2 focus:ring-gold/20"
                     {...stockForm.register("product")}
                   >
                     <option value="">Select an item</option>
@@ -230,7 +241,9 @@ export function ProductsPanel({ company, branch }: { company: string; branch: st
                     {stockIn.error instanceof ApiError ? stockIn.error.message : "Could not receive stock"}
                   </Notice>
                 ) : null}
-                {stockIn.isSuccess ? <Notice tone="success">Stock received and ledger updated.</Notice> : null}
+                {stockIn.isSuccess ? (
+                  <Notice tone="success">Stock received and ledger updated.</Notice>
+                ) : null}
                 <Button type="submit" className="w-full" disabled={stockIn.isPending || !warehouse}>
                   {stockIn.isPending ? "Receiving…" : "Receive stock"}
                 </Button>

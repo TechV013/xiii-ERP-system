@@ -94,13 +94,19 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
   if (!branch) {
     return (
       <div className="space-y-5">
-        <PageHeader icon={<RotateCcw strokeWidth={1.7} />} title="Returns" description={company} />
+        <PageHeader
+          icon={<RotateCcw strokeWidth={1.7} />}
+          title="Returns"
+          description={company}
+        />
         <Card className="animate-rise">
-          <EmptyState
-            icon={<RotateCcw strokeWidth={1.6} />}
-            title="Select a branch"
-            description="Returns need a branch because stock goes back to that location."
-          />
+          <CardContent>
+            <EmptyState
+              icon={<RotateCcw strokeWidth={1.6} />}
+              title="Select a branch"
+              description="Returns need a branch because stock goes back to that location."
+            />
+          </CardContent>
         </Card>
       </div>
     );
@@ -168,8 +174,12 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
               </div>
             </div>
 
-            {detail.isPending && invoice ? <TableSkeleton rows={3} cols={5} /> : null}
-            {detail.isError ? <Notice tone="error">Could not load this bill.</Notice> : null}
+            {detail.isPending && invoice ? (
+              <TableSkeleton rows={3} cols={5} />
+            ) : null}
+            {detail.isError ? (
+              <Notice tone="error">Could not load this bill.</Notice>
+            ) : null}
             {detail.data ? (
               <Table>
                 <thead>
@@ -183,8 +193,10 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
                 </thead>
                 <tbody>
                   {detail.data.items.map((line) => (
-                    <tr key={line.name} className="hover:bg-paper-2/60">
-                      <Td className="font-medium text-ink">{line.product_name ?? line.product}</Td>
+                    <tr key={line.product} className="hover:bg-paper-2/60">
+                      <Td className="font-medium text-ink">
+                        {line.product_name ?? line.product}
+                      </Td>
                       <Td className="num">{line.qty}</Td>
                       <Td className="num">{line.already_returned}</Td>
                       <Td>
@@ -212,9 +224,9 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
               </Table>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-gold/30 bg-gold/[0.08] px-4 py-3">
+            <div className="flex items-center justify-between rounded-md border border-gold/30 bg-gold/[0.08] px-3 py-2">
               <span className="text-xs font-medium uppercase tracking-wide text-ink-3">Refund total</span>
-              <span className="num text-2xl font-semibold text-ink">{money(refundTotal)}</span>
+              <span className="num text-sm font-semibold text-ink">{money(refundTotal)}</span>
             </div>
 
             {mutation.isError ? (
@@ -227,7 +239,9 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
                 Return {mutation.data?.name} recorded. Stock is back on hand and the refund is logged.
               </Notice>
             ) : null}
-            {!warehouse && invoice ? <Notice tone="warning">No warehouse configured for this branch yet.</Notice> : null}
+            {!warehouse && invoice ? (
+              <Notice tone="warning">No warehouse configured for this branch yet.</Notice>
+            ) : null}
 
             <Button
               type="submit"
@@ -235,7 +249,9 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
               className="w-full"
               disabled={mutation.isPending || !selectedItems.length || !warehouse}
             >
-              {mutation.isPending ? "Recording return…" : `Record return · ${money(refundTotal)}`}
+              {mutation.isPending
+                ? "Recording return…"
+                : `Record return · ${money(refundTotal)}`}
             </Button>
           </CardContent>
         </Card>
@@ -268,7 +284,9 @@ export function ReturnsPanel({ company, branch }: { company: string; branch: str
                     <Td>{row.invoice}</Td>
                     <Td>{row.return_date}</Td>
                     <Td className="num font-medium text-ink">{money(row.refund_amount)}</Td>
-                    <Td><Badge>{row.refund_mode ?? "—"}</Badge></Td>
+                    <Td>
+                      <Badge>{row.refund_mode ?? "—"}</Badge>
+                    </Td>
                     <Td className="text-ink-3">{row.reason ?? "—"}</Td>
                   </tr>
                 ))}

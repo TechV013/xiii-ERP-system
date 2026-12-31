@@ -1,12 +1,17 @@
+/* XIII Platform — Espresso-inspired, warm-neutral identity */
 @import "tailwindcss";
 
-/* XIII Platform — 13Solutions paper theme */
+/* =====================
+   Theme Tokens (Centralized)
+   ===================== */
 @theme {
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-cormorant), Georgia, serif;
 
+  /* Color System — XIII Warm-Neutral */
   --color-paper: #fafaf9;
   --color-paper-2: #f5f3ef;
+  --color-paper-3: #e8e5dd;
   --color-parchment: #f2ebdc;
   --color-parchment-2: #e2d7c2;
   --color-parchment-3: #cdbfa8;
@@ -20,27 +25,54 @@
   --color-subtle: #a8a29e;
   --color-on-dark-muted: #c4b9ab;
 
+  /* Accent colors — gold as supporting accent */
   --color-gold: #c9a96e;
   --color-gold-light: #f0d9a8;
   --color-gold-deep: #7a5d2a;
+
   --color-rust: #8b4931;
   --color-sage: #5c7049;
+
   --color-line: #e7e2d8;
 
+  /* Border radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-panel: 12px;
   --radius-tile: 14px;
-  --radius-panel: 18px;
 
-  --shadow-tile: 0 1px 2px rgba(28, 25, 23, 0.04), 0 1px 3px rgba(28, 25, 23, 0.03);
-  --shadow-raised: 0 2px 6px rgba(28, 25, 23, 0.05), 0 8px 24px -6px rgba(28, 25, 23, 0.08);
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(28, 25, 23, 0.03);
+  --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.04), 0 1px 2px rgba(28, 25, 23, 0.02);
+  --shadow-md: 0 4px 6px rgba(28, 25, 23, 0.04), 0 2px 4px rgba(28, 25, 23, 0.02);
+  --shadow-lg: 0 8px 12px rgba(28, 25, 23, 0.05), 0 4px 6px rgba(28, 25, 23, 0.03);
   --shadow-float: 0 4px 12px rgba(28, 25, 23, 0.06), 0 18px 40px -12px rgba(28, 25, 23, 0.14);
+  --shadow-inset: inset 0 1px 2px rgba(255, 255, 255, 0.3);
 
+  /* Transitions */
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-index */
+  --z-dropdown: 10;
+  --z-sticky: 20;
+  --z-fixed: 30;
+  --z-modal: 40;
+  --z-popover: 50;
+  --z-tooltip: 60;
+
+  /* Breakpoints */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
 }
 
-:root {
-  color-scheme: light;
-}
-
+/* =====================
+   Base Styles
+   ===================== */
 * {
   box-sizing: border-box;
 }
@@ -58,12 +90,17 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Subtle paper grain, matching 13solutions.in surfaces */
+/* =====================
+   Paper Surface Pattern
+   ===================== */
 .paper-grain {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
   background-size: 180px 180px;
 }
 
+/* =====================
+   Paper Surfaces
+   ===================== */
 .paper-surface {
   background: linear-gradient(180deg, #f2ebdc 0%, #e2d7c2 44%, #cdbfa8 100%);
 }
@@ -72,23 +109,31 @@ body {
   background: linear-gradient(155deg, rgba(201, 169, 110, 0.13) 0%, rgba(201, 169, 110, 0.03) 100%);
 }
 
+/* Minimal glass effect for headers */
 .glass-bar {
   background: rgba(250, 250, 249, 0.82);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
+/* =====================
+   Number formatting
+   ===================== */
 .num {
   font-variant-numeric: tabular-nums;
 }
 
-/* Focus rings: gold, consistent everywhere */
+/* =====================
+   Focus rings: gold accent, minimal
+   ===================== */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
 
-/* Motion */
+/* =====================
+   Motion
+   ===================== */
 @keyframes rise-in {
   from {
     opacity: 0;
@@ -145,14 +190,19 @@ body {
   animation: dot-pulse 2.4s ease-in-out infinite;
 }
 
+/* =====================
+   Skeleton loader
+   ===================== */
 .skeleton {
-  background: linear-gradient(90deg, #efebe3 25%, #f8f6f1 50%, #efebe3 75%);
+  background: linear-gradient(90deg, #e8e5dd 25%, #f5f3ef 50%, #e8e5dd 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s linear infinite;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
-/* Thin, warm scrollbars */
+/* =====================
+   Scrollbars — parchment theme
+   ===================== */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-parchment-3) transparent;
@@ -165,7 +215,7 @@ body {
 
 *::-webkit-scrollbar-thumb {
   background: var(--color-parchment-3);
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   border: 2px solid transparent;
   background-clip: content-box;
 }
@@ -174,6 +224,9 @@ body {
   background: transparent;
 }
 
+/* =====================
+   Print styles
+   ===================== */
 @media print {
   body {
     background: #fff !important;
@@ -195,6 +248,9 @@ body {
   }
 }
 
+/* =====================
+   Reduced motion preference
+   ===================== */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

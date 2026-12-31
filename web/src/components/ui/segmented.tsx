@@ -26,7 +26,7 @@ export function SegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex w-full flex-wrap gap-1 rounded-[11px] border border-line/80 bg-paper-2 p-1",
+        "inline-flex w-full flex-wrap gap-1 rounded-md border border-line/60 bg-paper-2 p-1",
         className,
       )}
     >
@@ -40,13 +40,13 @@ export function SegmentedControl<T extends string>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-xs font-medium transition-all duration-200 ease-[var(--ease-spring)] active:scale-[0.97]",
+              "inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm px-2.5 py-1.5 text-xs font-medium transition-all duration-150 ease-[var(--ease-spring)] active:scale-[0.97]",
               active
-                ? "bg-white text-ink shadow-tile"
-                : "text-ink-3 hover:bg-white/60 hover:text-ink",
+                ? "bg-white text-ink shadow-xs"
+                : "text-ink-3 hover:bg-paper-3 hover:text-ink",
             )}
           >
-            {option.icon ? <span aria-hidden="true" className="[&>svg]:h-3.5 [&>svg]:w-3.5">{option.icon}</span> : null}
+            {option.icon ? <span className="[&>svg]:h-3.5 [&>svg]:w-3.5" aria-hidden="true">{option.icon}</span> : null}
             {option.label}
           </button>
         );

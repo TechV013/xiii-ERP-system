@@ -3,7 +3,15 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("skeleton h-4 w-full", className)} {...props} />;
+  return (
+    <div
+      className={cn(
+        "shimmer rounded-md bg-paper-2",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function TableSkeleton({ rows = 4, cols = 4 }: { rows?: number; cols?: number }) {
@@ -12,7 +20,10 @@ export function TableSkeleton({ rows = 4, cols = 4 }: { rows?: number; cols?: nu
       {Array.from({ length: rows }).map((_, row) => (
         <div key={row} className="flex items-center gap-4">
           {Array.from({ length: cols }).map((__, col) => (
-            <Skeleton key={col} className={cn("h-4", col === 0 ? "w-1/4" : "flex-1")} />
+            <Skeleton
+              key={col}
+              className={cn("h-4", col === 0 ? "w-1/4" : "flex-1")}
+            />
           ))}
         </div>
       ))}
@@ -23,7 +34,7 @@ export function TableSkeleton({ rows = 4, cols = 4 }: { rows?: number; cols?: nu
 export function PanelSkeleton() {
   return (
     <Card>
-      <CardContent className="space-y-3 py-5">
+      <CardContent className="space-y-3 py-4">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-10 w-full" />
         <Skeleton className="h-10 w-full" />

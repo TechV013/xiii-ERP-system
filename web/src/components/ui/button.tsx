@@ -4,21 +4,25 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-[10px] text-sm font-medium transition-all duration-200 ease-[var(--ease-spring)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-all duration-200 ease-[var(--ease-spring)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-gold text-ink shadow-tile hover:bg-gold-light hover:shadow-raised",
-        dark: "bg-ink text-paper shadow-tile hover:bg-ink-2 hover:shadow-raised",
-        outline: "border border-line bg-white text-ink-2 shadow-[0_1px_1px_rgba(28,25,23,.03)] hover:border-parchment-3 hover:bg-paper-2 hover:text-ink",
+        default:
+          "bg-gold text-ink shadow-xs hover:bg-gold-light hover:shadow-md",
+        dark: "bg-ink text-paper shadow-xs hover:bg-ink-2 hover:shadow-md",
+        outline:
+          "border border-line bg-white text-ink-2 shadow-xs hover:border-parchment-3 hover:bg-paper-2 hover:text-ink",
         ghost: "text-ink-3 hover:bg-parchment/60 hover:text-ink",
-        destructive: "bg-rust text-paper shadow-tile hover:bg-rust/90",
+        subtle: "bg-paper-2 text-ink-2 shadow-xs hover:bg-paper-3 hover:text-ink",
+        destructive:
+          "bg-rust text-paper shadow-xs hover:bg-rust/90",
       },
       size: {
-        default: "h-10 px-4",
-        sm: "h-8 px-3 text-xs",
-        lg: "h-11 px-6 text-[15px]",
-        icon: "h-9 w-9",
+        default: "h-10 px-4 py-[13px]",
+        sm: "h-8 px-3 text-xs py-[9px]",
+        lg: "h-11 px-6 text-[15px] py-[15px]",
+        icon: "h-9 w-9 p-0",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

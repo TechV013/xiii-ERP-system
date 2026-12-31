@@ -105,7 +105,7 @@ export function ShiftBar({ company, branch, shift }: { company: string; branch: 
               </span>
               <Badge tone="sage">Open</Badge>
               <span className="text-xs text-muted">Since {shift.start_time}</span>
-              <div className="ml-auto flex items-center gap-2 rounded-[10px] border border-gold/30 bg-white/80 px-3 py-1.5">
+              <div className="ml-auto flex items-center gap-2 rounded-md border border-gold/30 bg-white/80 px-3 py-1.5 shadow-xs">
                 <CircleDollarSign className="h-4 w-4 text-gold-deep" strokeWidth={1.7} />
                 <span className="text-[11px] text-muted">Expected cash</span>
                 <span className="num text-sm font-semibold text-ink">{money(shift.expected_cash)}</span>

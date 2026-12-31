@@ -7,7 +7,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        "h-10 w-full rounded-[10px] border border-line bg-white/95 px-3.5 text-sm text-ink outline-none transition-all duration-200 placeholder:text-muted hover:border-parchment-3 focus:border-gold focus:ring-2 focus:ring-gold/25 disabled:cursor-not-allowed disabled:opacity-60",
+        "h-10 w-full rounded-md border border-line bg-white/95 px-3 text-sm text-ink outline-none transition-all duration-150 placeholder:text-muted hover:border-parchment-3 focus:border-gold focus:ring-2 focus:ring-gold/20 disabled:cursor-not-allowed disabled:opacity-60",
         className,
       )}
       {...props}
@@ -22,7 +22,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
       <select
         ref={ref}
         className={cn(
-          "h-10 w-full appearance-none rounded-[10px] border border-line bg-white/95 pl-3.5 pr-9 text-sm text-ink outline-none transition-all duration-200 hover:border-parchment-3 focus:border-gold focus:ring-2 focus:ring-gold/25 disabled:cursor-not-allowed disabled:opacity-60",
+          "h-10 w-full appearance-none rounded-md border border-line bg-white/95 px-3 pr-9 text-sm text-ink outline-none transition-all duration-150 hover:border-parchment-3 focus:border-gold focus:ring-2 focus:ring-gold/20 disabled:cursor-not-allowed disabled:opacity-60",
           className,
         )}
         {...props}

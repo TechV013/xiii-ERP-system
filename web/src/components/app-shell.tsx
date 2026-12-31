@@ -57,6 +57,7 @@ export function AppShell({ session }: { session: SessionContext }) {
 
   return (
     <div className="flex min-h-screen bg-paper text-ink">
+      {/* Skip link */}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-[10px] focus:border focus:border-gold focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-float"
@@ -64,10 +65,10 @@ export function AppShell({ session }: { session: SessionContext }) {
         Skip to content
       </a>
 
-      {/* Global icon rail — Frappe Desk structure, 13Solutions paper palette */}
+      {/* Global icon rail - minimalist Frappe Desk structure */}
       <aside
         aria-label="Sections"
-        className="sticky top-0 hidden h-screen w-[68px] shrink-0 flex-col items-center border-r border-line/80 bg-gradient-to-b from-parchment/70 via-paper-2/80 to-parchment/50 py-4 md:flex"
+        className="sticky top-0 hidden h-screen w-[68px] shrink-0 flex-col items-center border-r border-line/80 bg-paper-2/60 py-4 md:flex"
       >
         <div
           className="mb-6 flex h-11 w-11 items-center justify-center rounded-[13px] border border-gold/40 bg-cream/70 shadow-[inset_0_1px_0_rgba(255,255,255,.6)]"
@@ -88,7 +89,7 @@ export function AppShell({ session }: { session: SessionContext }) {
                 aria-current={selected ? "page" : undefined}
                 onClick={() => setTab(item.id)}
                 className={cn(
-                  "flex h-11 w-11 items-center justify-center rounded-[12px] transition-all duration-200 ease-[var(--ease-spring)] active:scale-[0.94]",
+                  "flex h-11 w-11 items-center justify-center rounded-[12px] transition-all duration-200 ease-[var(--ease-spring)]",
                   selected
                     ? "border border-line/80 bg-white text-ink shadow-tile"
                     : "border border-transparent text-ink-3 hover:bg-white/60 hover:text-ink",
@@ -123,7 +124,7 @@ export function AppShell({ session }: { session: SessionContext }) {
         </div>
       </aside>
 
-      {/* Context panel — workspace switch + active section list */}
+      {/* Context panel - workspace switch + active section list */}
       <aside
         aria-label="Workspace"
         className="sticky top-0 hidden h-screen w-[244px] shrink-0 flex-col border-r border-line/80 bg-paper-2/60 px-3 py-4 md:flex"
@@ -169,7 +170,7 @@ export function AppShell({ session }: { session: SessionContext }) {
                 onClick={() => setTab(item.id)}
                 aria-current={selected ? "page" : undefined}
                 className={cn(
-                  "group flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-all duration-200 ease-[var(--ease-spring)] active:scale-[0.98]",
+                  "group flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-all duration-200 ease-[var(--ease-spring)]",
                   selected
                     ? "border border-line/80 bg-white text-ink shadow-tile"
                     : "border border-transparent text-ink-3 hover:bg-white/60 hover:text-ink",
@@ -241,22 +242,22 @@ export function AppShell({ session }: { session: SessionContext }) {
                   </option>
                 ))}
               </Select>
+              <Pill className="hidden lg:inline-flex">{branch || "All branches"}</Pill>
+              <Button variant="outline" size="sm" onClick={refresh} className="gap-1.5">
+                <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span className="hidden sm:inline">Refresh</span>
+              </Button>
+              <button
+                type="button"
+                onClick={() => logout.mutate()}
+                disabled={logout.isPending}
+                aria-label="Sign out"
+                title={`Sign out (${session.user})`}
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-ink-3 transition-colors hover:text-ink md:hidden"
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </button>
             </div>
-            <Pill className="hidden lg:inline-flex">{branch || "All branches"}</Pill>
-            <Button variant="outline" size="sm" onClick={refresh} className="gap-1.5">
-              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Refresh</span>
-            </Button>
-            <button
-              type="button"
-              onClick={() => logout.mutate()}
-              disabled={logout.isPending}
-              aria-label="Sign out"
-              title={`Sign out (${session.user})`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-ink-3 transition-colors hover:text-ink md:hidden"
-            >
-              <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </button>
           </div>
         </header>
 
