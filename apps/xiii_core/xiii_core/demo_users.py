@@ -1,4 +1,4 @@
-"""Seed demo staff logins for single-container deployments."""
+"""Seed demo staff logins and a test company for single-container deployments."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import frappe
 from frappe.utils.password import update_password
 
 
+DEMO_COMPANY = "Demo Store & Cafe"
+DEMO_BRANCH = "Main Counter"
 DEMO_USERS = (
 	{
 		"username": "cashier",
@@ -17,8 +19,84 @@ DEMO_USERS = (
 )
 
 
+def _get_or_create(doctype: str, filters: dict, values: dict | None = None) -> str:
+	existing = frappe.db.get_value(doctype, filters, "name")
+	if existing:
+		return existing
+	doc = frappe.new_doc(doctype)
+	for key, value in {**filters, **(values or {})}.items():
+		setattr(doc, key, value)
+	doc.insert(ignore_permissions=True)
+	return doc.name
+
+
+def ensure_demo_company() -> dict[str, str]:
+	"""Create an enabled retail company, branch, warehouse and assign demo staff to it.
+
+	Idempotent: reuses existing records and never overwrites custom settings.
+	"""
+	company = _get_or_create(
+		"XIII Company",
+		{"company_name": DEMO_COMPANY},
+		{"short_name": "DEMO", "default_currency": "INR", "enabled": 1},
+	)
+	branch = _get_or_create(
+		"XIII Branch",
+		{"company": company, "branch_code": "MAIN"},
+		{"branch_name": DEMO_BRANCH, "is_default": 1, "enabled": 1},
+	)
+	uom = _get_or_create("XIII UOM", {"uom_name": "Nos"}, {"short_name": "Nos", "enabled": 1})
+	warehouse = _get_or_create(
+		"XIII Warehouse",
+		{"company": company, "warehouse_code": "COUNTER"},
+		{"branch": branch, "warehouse_name": "Counter Store", "is_default": 1, "enabled": 1},
+	)
+	_get_or_create(
+		"XIII Retail Settings",
+		{"company": company},
+		{"default_warehouse": warehouse, "tax_rate": 0, "enabled": 1},
+	)
+
+	# XIII Company.after_insert creates XIII Business Settings with retail entitlement enabled;
+	# ensure it is enabled for companies created before this helper existed.
+	settings_name = frappe.db.get_value("XIII Business Settings", {"company": company})
+	if settings_name:
+		frappe.db.set_value("XIII Business Settings", settings_name, "enabled", 1)
+
+	for spec in DEMO_USERS:
+		user_email = spec["email"]
+		if not frappe.db.exists("User", user_email):
+			continue
+		profile_name = frappe.db.get_value("XIII Staff Profile", {"user": user_email})
+		if profile_name:
+			frappe.db.set_value(
+				"XIII Staff Profile",
+				profile_name,
+				{
+					"company": company,
+					"branch": branch,
+					"employment_status": "Active",
+					"enabled": 1,
+				},
+			)
+		else:
+			_get_or_create(
+				"XIII Staff Profile",
+				{"user": user_email},
+				{
+					"employee_name": spec["full_name"],
+					"company": company,
+					"branch": branch,
+					"employment_status": "Active",
+					"enabled": 1,
+				},
+			)
+
+	return {"company": company, "branch": branch, "warehouse": warehouse, "uom": uom}
+
+
 def ensure_demo_users() -> None:
-	"""Create demo users if missing. Safe to call on every boot or deploy."""
+	"""Create demo users and assign them to an enabled company. Safe on every boot/deploy."""
 	previous_user = frappe.session.user
 	frappe.set_user("Administrator")
 	try:
@@ -31,6 +109,7 @@ def ensure_demo_users() -> None:
 				spec["full_name"],
 				spec["email"],
 			)
+		ensure_demo_company()
 		frappe.db.commit()
 	finally:
 		frappe.set_user(previous_user)

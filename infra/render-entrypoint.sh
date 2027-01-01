@@ -111,6 +111,9 @@ if [ "$SKIP_MIGRATE" != "1" ]; then
   gosu frappe bench --site "${SITE}" migrate
 fi
 
+# Ensure the demo company, retail entitlement and cashier staff assignment exist.
+gosu frappe bench --site "${SITE}" execute xiii_core.demo_users.ensure_demo_users
+
 if [ "$START_WORKER" = "1" ]; then
   echo "==> Starting worker and scheduler"
   gosu frappe bench --site "${SITE}" worker --queue short,default,long >/var/log/frappe/worker.log 2>&1 &

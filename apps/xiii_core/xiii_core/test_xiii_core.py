@@ -105,3 +105,21 @@ class XIIICoreTests(FrappeTestCase):
 				assert_branch_access(self.company, self.other_branch)
 		finally:
 			frappe.set_user("Administrator")
+
+	def test_demo_company_assigned_to_cashier(self):
+		from xiii_core.demo_users import ensure_demo_company, ensure_demo_users
+
+		ensure_demo_users()
+		seeded = ensure_demo_company()
+		cashier = "cashier@xiii.local"
+		self.assertTrue(has_entitlement("retail", seeded["company"]))
+		self.assertEqual(
+			frappe.db.get_value("XIII Staff Profile", {"user": cashier}, "company"),
+			seeded["company"],
+		)
+		frappe.set_user(cashier)
+		try:
+			self.assertEqual(get_permitted_companies(), [seeded["company"]])
+			self.assertIn(seeded["branch"], get_permitted_branches(seeded["company"]))
+		finally:
+			frappe.set_user("Administrator")

@@ -64,6 +64,14 @@ docker compose -f infra/compose.dev.yaml exec bench bash -c 'cd /workspace/devel
 
 Then open the web app, sign in as `Administrator`, and use the default **Counter / POS** tab: scan/type a barcode and press Enter (or tap an item), adjust qty/discount, take payment, and print the receipt. Add more items under **Items & stock in**.
 
+To test as the cashier login (`cashier` / `13cashier`), assign an enabled company with the retail entitlement:
+
+```powershell
+docker compose -f infra/compose.dev.yaml exec bench bash -c 'cd /workspace/development/frappe-bench && bench --site development.localhost execute xiii_core.demo_users.ensure_demo_users'
+```
+
+This creates/assigns the demo company (`Demo Store & Cafe`), branch, warehouse, retail settings and cashier staff profile. On single-container Render deployments the same helper runs automatically on boot and during the site bake, so `cashier` already has a company assigned.
+
 ## 5. Web client
 
 ```powershell
