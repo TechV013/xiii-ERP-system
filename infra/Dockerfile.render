@@ -28,6 +28,9 @@ ARG CACHE_BUST=""
 COPY --chown=frappe:frappe apps/xiii_core /opt/xiii-apps-src/xiii_core
 COPY --chown=frappe:frappe apps/xiii_retail /opt/xiii-apps-src/xiii_retail
 
+# Frappe web templates need sites/assets/assets.json (skipped by --skip-assets).
+# Build/download asset bundles while .git metadata is still present; fall back
+# to an empty manifest when offline so templates still render.
 RUN : "${CACHE_BUST}" && \
   for app in xiii_core xiii_retail; do \
     cd /opt/xiii-apps-src/$app && \
@@ -47,6 +50,8 @@ RUN : "${CACHE_BUST}" && \
     /home/frappe/frappe-bench && \
   cd /home/frappe/frappe-bench && \
   echo "{}" > sites/common_site_config.json && \
+  (bench build || (mkdir -p sites/assets && echo '{}' > sites/assets/assets.json)) && \
+  test -f sites/assets/assets.json && \
   find apps -mindepth 1 -path "*/.git" | xargs rm -fr
 
 USER root

@@ -72,6 +72,24 @@ fi
 
 cd "$BENCH_DIR"
 
+# Frappe resolves "assets/assets.json" relative to the bench root, while built
+# bundles live in sites/assets. Link them and guarantee a manifest exists so
+# web templates never crash with AttributeError in bundled_asset().
+if [ ! -f "assets/assets.json" ]; then
+  if [ -f "sites/assets/assets.json" ]; then
+    if [ -e "assets" ]; then
+      cp -a sites/assets/. assets/
+    else
+      ln -s sites/assets assets
+    fi
+  else
+    mkdir -p sites/assets assets
+    echo '{}' > sites/assets/assets.json
+    cp sites/assets/assets.json assets/assets.json
+    chown -R frappe:frappe sites/assets assets
+  fi
+fi
+
 echo "==> Configuring bench"
 gosu frappe bench set-config -g db_host 127.0.0.1
 gosu frappe bench set-config -gp db_port 3306
