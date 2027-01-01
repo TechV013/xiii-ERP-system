@@ -246,6 +246,19 @@ body {
   .animate-dot {
     animation: none !important;
   }
+  html:has(.qr-print-sheet) body * {
+    visibility: hidden !important;
+  }
+  .qr-print-sheet,
+  .qr-print-sheet * {
+    visibility: visible !important;
+  }
+  .qr-print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
 }
 
 /* =====================

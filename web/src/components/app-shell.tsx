@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
+  QrCode,
   RefreshCw,
   RotateCcw,
   ShoppingBag,
@@ -20,13 +21,14 @@ import { Select } from "@/components/ui/input";
 import { Dashboard } from "@/components/dashboard";
 import { PosTerminal } from "@/components/pos-terminal";
 import { ProductsPanel } from "@/components/products-panel";
+import { QrLabelsPanel } from "@/components/qr-labels-panel";
 import { ReturnsPanel } from "@/components/returns-panel";
 import { StockPanel } from "@/components/stock-panel";
 import { useInvalidate, useLogout } from "@/lib/queries";
 import type { SessionContext } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Tab = "pos" | "overview" | "items" | "returns" | "stock";
+type Tab = "pos" | "overview" | "items" | "labels" | "returns" | "stock";
 
 const NAV: ReadonlyArray<{
   id: Tab;
@@ -37,6 +39,7 @@ const NAV: ReadonlyArray<{
   { id: "pos", label: "Counter / POS", description: "Scan, bill and collect", icon: <ShoppingBag strokeWidth={1.65} /> },
   { id: "overview", label: "Overview", description: "Today at a glance", icon: <LayoutDashboard strokeWidth={1.65} /> },
   { id: "items", label: "Items & stock in", description: "Catalog and receiving", icon: <Package strokeWidth={1.65} /> },
+  { id: "labels", label: "QR labels", description: "Print product QR codes", icon: <QrCode strokeWidth={1.65} /> },
   { id: "returns", label: "Returns", description: "Refunds and restock", icon: <RotateCcw strokeWidth={1.65} /> },
   { id: "stock", label: "Stock ledger", description: "Balances and history", icon: <Boxes strokeWidth={1.65} /> },
 ];
@@ -286,6 +289,8 @@ export function AppShell({ session }: { session: SessionContext }) {
             )
           ) : tab === "items" ? (
             <ProductsPanel company={company} branch={branch} />
+          ) : tab === "labels" ? (
+            <QrLabelsPanel company={company} />
           ) : tab === "returns" ? (
             <ReturnsPanel company={company} branch={branch} />
           ) : (

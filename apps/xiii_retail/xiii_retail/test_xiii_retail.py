@@ -144,6 +144,15 @@ class XIIIRetailTests(FrappeTestCase):
 		self.assertEqual(lookup["product"]["name"], created["name"])
 		self.assertEqual(lookup["price"], 180)
 
+		# QR labels encode the product ID with a namespace prefix.
+		qr_lookup = retail_api.lookup_barcode(self.company, f"XIII:PRODUCT:{created['name']}")["data"]
+		self.assertTrue(qr_lookup["found"])
+		self.assertEqual(qr_lookup["product"]["name"], created["name"])
+
+		sku_lookup = retail_api.lookup_barcode(self.company, f"CAFE{suffix}")["data"]
+		self.assertTrue(sku_lookup["found"])
+		self.assertEqual(sku_lookup["product"]["name"], created["name"])
+
 		stocked = retail_api.create_stock_in({
 			"company": self.company,
 			"branch": self.branch,

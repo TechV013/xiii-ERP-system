@@ -20,7 +20,7 @@ from xiii_core.permissions import (
 )
 from xiii_retail.pricing import (
 	get_price,
-	get_product_by_barcode,
+	get_product_by_code,
 	get_product_row,
 	search_products,
 )
@@ -73,7 +73,10 @@ def get_products(company: str, search: str | None = None, limit: int = 50) -> di
 @frappe.whitelist()
 def lookup_barcode(company: str, barcode: str) -> dict[str, Any]:
 	_scope(company)
-	product = get_product_by_barcode(company, barcode)
+	code = str(barcode or "").strip()
+	if code.startswith("XIII:PRODUCT:"):
+		code = code[len("XIII:PRODUCT:"):].strip()
+	product = get_product_by_code(company, code)
 	if not product:
 		return _ok({"found": False})
 	row = get_product_row(product)

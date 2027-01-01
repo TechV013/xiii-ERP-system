@@ -30,6 +30,7 @@ import { posInvoiceSchema, type PosInvoiceValues } from "@/lib/schemas";
 import type { z } from "zod";
 import type { BarcodeLookup, CartLine, Product } from "@/lib/types";
 import { money } from "@/lib/utils";
+import { parseScannedCode } from "@/lib/qr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +42,7 @@ import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmente
 import { PanelSkeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
 import { IconTile, PageHeader, Pill } from "@/components/ui/tile";
+import { QrScannerModal } from "@/components/ui/qr-scanner-modal";
 
 type Receipt = {
   name: string;
@@ -88,6 +90,7 @@ export function PosTerminal({ company, branch }: { company: string; branch: stri
   const [cart, setCart] = useState<CartLine[]>([]);
   const [discount, setDiscount] = useState(0);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [key, setKey] = useState(() => newIdempotencyKey());
   const scanRef = useRef<HTMLInputElement>(null);
   const client = useInvalidate();
@@ -209,8 +212,8 @@ export function PosTerminal({ company, branch }: { company: string; branch: stri
     focusScan();
   };
 
-  const handleScanOrSearch = async () => {
-    const code = search.trim();
+  const handleLookupCode = async (rawCode: string) => {
+    const code = parseScannedCode(rawCode);
     if (!code) return;
     setScanMessage(null);
     try {
@@ -218,6 +221,7 @@ export function PosTerminal({ company, branch }: { company: string; branch: stri
       if (result.found && result.product && typeof result.product === "object") {
         add({ ...result.product, standard_rate: result.price ?? result.product.standard_rate });
         setSearch("");
+        focusScan();
         return;
       }
     } catch {
@@ -226,17 +230,36 @@ export function PosTerminal({ company, branch }: { company: string; branch: stri
     const rows = products.data ?? [];
     const exact = rows.find(
       (row) =>
-        row.sku?.toLowerCase() === code.toLowerCase() || row.barcode?.toLowerCase() === code.toLowerCase(),
+        row.name === code ||
+        row.sku?.toLowerCase() === code.toLowerCase() ||
+        row.barcode?.toLowerCase() === code.toLowerCase(),
     );
-    const pick = exact ?? (rows.length === 1 ? rows[0] : undefined);
+    let pick = exact;
+    if (!pick) {
+      // QR product IDs may not be in the first page of products; query the backend directly.
+      const found = await method<Product[]>("xiii_retail.api.get_products", { company, search: code, limit: 50 }).catch(
+        () => [],
+      );
+      pick = found.find(
+        (row) =>
+          row.name === code ||
+          row.sku?.toLowerCase() === code.toLowerCase() ||
+          row.barcode?.toLowerCase() === code.toLowerCase(),
+      );
+    }
     if (pick) {
       add(pick);
       setSearch("");
+      focusScan();
     } else {
-      setScanMessage(`No item found for “${code}”. Scan again or pick from the list.`);
+      setScanMessage(`No item found for "${code}". Scan again or pick from the list.`);
+      focusScan();
     }
   };
 
+  const handleScanOrSearch = async () => {
+    await handleLookupCode(search);
+  };
   const paidAmount = Number(useWatch({ control: form.control, name: "paid_amount" }) || 0);
   const change = round2(paidAmount - total);
   const orderType: OrderType = useWatch({ control: form.control, name: "order_type" }) || "Counter";
@@ -268,38 +291,50 @@ export function PosTerminal({ company, branch }: { company: string; branch: stri
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="scan">Barcode / search</Label>
-              <div className="relative">
-                <ScanBarcode
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-deep"
-                  strokeWidth={1.7}
-                />
-                <Input
-                  id="scan"
-                  ref={scanRef}
-                  autoFocus
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setScanMessage(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      void handleScanOrSearch();
-                    }
-                  }}
-                  placeholder="Scan barcode or type name / SKU, then Enter"
-                  aria-label="Scan barcode or search products"
-                  className="pl-10"
-                  onBlur={() => {
-                    // Keep the counter ready for the next scan.
-                    window.setTimeout(focusScan, 0);
-                  }}
-                />
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <ScanBarcode
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gold-deep"
+                    strokeWidth={1.7}
+                  />
+                  <Input
+                    id="scan"
+                    ref={scanRef}
+                    autoFocus
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setScanMessage(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        void handleScanOrSearch();
+                      }
+                    }}
+                    placeholder="Scan barcode or type name / SKU, then Enter"
+                    aria-label="Scan barcode or search products"
+                    className="pl-10"
+                    onBlur={() => {
+                      // Keep the counter ready for the next scan.
+                      window.setTimeout(focusScan, 0);
+                    }}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => setScannerOpen(true)}
+                  aria-label="Open camera scanner"
+                >
+                  <ScanBarcode className="h-4 w-4" strokeWidth={1.7} />
+                  Scan
+                </Button>
               </div>
               <p className="text-[11px] text-muted">
-                A barcode scanner types here and presses Enter — the item is added automatically.
+                A barcode scanner types here and presses Enter. On mobile, use the camera scan button.
               </p>
             </div>
 
@@ -591,6 +626,18 @@ export function PosTerminal({ company, branch }: { company: string; branch: stri
           </CardContent>
         </Card>
       </form>
+
+      <QrScannerModal
+        isOpen={scannerOpen}
+        onClose={() => {
+          setScannerOpen(false);
+          focusScan();
+        }}
+        onScanSuccess={(barcode) => {
+          setScannerOpen(false);
+          void handleLookupCode(barcode);
+        }}
+      />
 
       {receipt ? (
         <Card className="animate-rise print:shadow-none">

@@ -56,6 +56,24 @@ def get_product_by_barcode(company: str, barcode: str):
 	return rows[0].parent
 
 
+def get_product_by_code(company: str, code: str):
+	"""Resolve an exact barcode, QR product ID, or SKU within the company."""
+	code = (code or "").strip()
+	if not code:
+		return None
+	product = get_product_by_barcode(company, code)
+	if product:
+		return product
+	rows = frappe.db.sql(
+		"""select name from `tabXIII Product`
+			where company = %s and enabled = 1 and (name = %s or sku = %s)
+			order by case when name = %s then 0 else 1 end limit 1""",
+		[company, code, code, code],
+		as_dict=True,
+	)
+	return rows[0].name if rows else None
+
+
 def search_products(company: str, search: str | None = None, limit: int = 50) -> list[dict]:
 	fields = ", ".join(f"p.{field}" for field in PRODUCT_FIELDS)
 	query = f"""select {fields},
